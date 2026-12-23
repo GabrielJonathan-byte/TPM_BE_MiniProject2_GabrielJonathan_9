@@ -1,72 +1,80 @@
-let daftarBuku = [
-  {
-    id: 1,
-    judul: 'Clean Code',
-    mulai: '2026-12-01',
-    target: '2026-12-10',
-    rangeHari: 9,
-    sudahSelesai: false,
-    pesanStatus: '',
-    categoryId: 1,
-  },
-];
+const prisma = require('../utils/prismaClient');
 
-function getAllItems(req, res) {
-  res.json({ success: true, data: daftarBuku });
-}
-
-function getItemById(req, res) {
-  const id = Number(req.params.id);
-  const buku = daftarBuku.find((item) => item.id === id);
-
-  if (!buku) {
-    return res.status(404).json({ success: false, message: 'Buku tidak ditemukan' });
+async function getAllItems(req, res, next) {
+  try {
+    const items = await prisma.item.findMany({
+      include: { category: true },
+    });
+    res.json({ success: true, data: items });
+  } catch (err) {
+    next(err);
   }
-  res.json({ success: true, data: buku });
 }
 
-function createItem(req, res) {
-  const bukuBaru = {
-    id: Date.now(),
-    judul: req.body.judul,
-    mulai: req.body.mulai,
-    target: req.body.target,
-    rangeHari: req.body.rangeHari,
-    sudahSelesai: false,
-    pesanStatus: '',
-    categoryId: Number(req.body.categoryId) || 1,
-  };
+async function getItemById(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const buku = await prisma.item.findUnique({
+      where: { id },
+      include: { category: true },
+    });
 
-  daftarBuku.push(bukuBaru);
-  res.status(201).json({ success: true, data: bukuBaru });
-}
-
-function updateItem(req, res) {
-  const id = Number(req.params.id);
-  const index = daftarBuku.findIndex((item) => item.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Buku tidak ditemukan' });
+    if (!buku) {
+      return res.status(404).json({ success: false, message: 'Buku tidak ditemukan' });
+    }
+    res.json({ success: true, data: buku });
+  } catch (err) {
+    next(err);
   }
-
-  daftarBuku[index] = {
-    ...daftarBuku[index],
-    ...req.body,
-  };
-
-  res.json({ success: true, data: daftarBuku[index] });
 }
 
-function deleteItem(req, res) {
-  const id = Number(req.params.id);
-  const index = daftarBuku.findIndex((item) => item.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({ success: false, message: 'Buku tidak ditemukan' });
+async function createItem(req, res, next) {
+  try {
+    const { judul, mulai, target, rangeHari, categoryId } = req.body;
+    const bukuBaru = await prisma.item.create({
+      data: {
+        judul,
+        mulai,
+        target,
+        rangeHari: Number(rangeHari),
+        sudahSelesai: false,
+        pesanStatus: '',
+        categoryId: Number(categoryId),
+      },
+    });
+    res.status(201).json({ success: true, data: bukuBaru });
+  } catch (err) {
+    next(err);
   }
+}
 
-  daftarBuku.splice(index, 1);
-  res.json({ success: true, message: 'Buku berhasil dihapus' });
+async function updateItem(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const dataUpdate = { ...req.body };
+    if (dataUpdate.rangeHari !== undefined) dataUpdate.rangeHari = Number(dataUpdate.rangeHari);
+    if (dataUpdate.categoryId !== undefined) dataUpdate.categoryId = Number(dataUpdate.categoryId);
+
+    const buku = await prisma.item.update({
+      where: { id },
+      data: dataUpdate,
+    });
+    res.json({ success: true, data: buku });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deleteItem(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    await prisma.item.delete({
+      where: { id },
+    });
+    res.json({ success: true, message: 'Buku berhasil dihapus' });
+  } catch (err) {
+    next(err);
+  }
 }
 
 module.exports = {

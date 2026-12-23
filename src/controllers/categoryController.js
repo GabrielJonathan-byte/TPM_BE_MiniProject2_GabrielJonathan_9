@@ -1,20 +1,25 @@
-let daftarKategori = [
-  { id: 1, name: 'Teknologi' },
-  { id: 2, name: 'Pengembangan Diri' },
-  { id: 3, name: 'Fiksi' },
-];
+const prisma = require('../utils/prismaClient');
 
-function getAllCategories(req, res) {
-  res.json({ success: true, data: daftarKategori });
+async function getAllCategories(req, res, next) {
+  try {
+    const categories = await prisma.category.findMany({
+      include: { items: true },
+    });
+    res.json({ success: true, data: categories });
+  } catch (err) {
+    next(err);
+  }
 }
 
-function createCategory(req, res) {
-  const kategoriBaru = {
-    id: daftarKategori.length + 1,
-    name: req.body.name,
-  };
-  daftarKategori.push(kategoriBaru);
-  res.status(201).json({ success: true, data: kategoriBaru });
+async function createCategory(req, res, next) {
+  try {
+    const kategoriBaru = await prisma.category.create({
+      data: { name: req.body.name },
+    });
+    res.status(201).json({ success: true, data: kategoriBaru });
+  } catch (err) {
+    next(err);
+  }
 }
 
 module.exports = { getAllCategories, createCategory };

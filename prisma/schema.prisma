@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  items Item[]
+}
+
+model Item {
+  id           Int      @id @default(autoincrement())
+  judul        String
+  mulai        String
+  target       String
+  rangeHari    Int
+  sudahSelesai Boolean  @default(false)
+  pesanStatus  String   @default("")
+  categoryId   Int
+  category     Category @relation(fields: [categoryId], references: [id])
+}
